@@ -1,0 +1,614 @@
+
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Document</title>
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>playlist editor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+               :root {
+            --theme-color: #555555;
+            
+            /* 라이트 모드 (기본 색상) */
+            --bg-color: #f5f5f7;
+            --editor-bg: #ffffff;
+            --text-main: #000000;
+            --text-sub: #8e8e93;
+            --border-light: #e5e5ea;
+            --btn-bg: #f2f2f7;
+            --btn-hover: #e5e5ea;
+            --lyric-dim: #b3b3b3;
+            --edit-hover: rgba(0,0,0,0.03);
+            --shadow-sm: rgba(0,0,0,0.05);
+            --shadow-lg: rgba(0,0,0,0.08);
+            --sticker-line: rgba(85, 85, 85, 0.6);
+            --vol-thumb: #ffffff;
+        }
+
+        body.dark-mode {
+            --bg-color: #000000;
+            --editor-bg: #1c1c1e;
+            --text-main: #ffffff;
+            --text-sub: #98989d;
+            --border-light: #38383a;
+            --btn-bg: #2c2c2e;
+            --btn-hover: #3a3a3c;
+            --lyric-dim: #666666;
+            --edit-hover: rgba(255,255,255,0.1);
+            --shadow-sm: rgba(0,0,0,0.5);
+            --shadow-lg: rgba(0,0,0,0.6);
+            --sticker-line: rgba(200, 200, 200, 0.6);
+            --vol-thumb: #d1d1d6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center;
+            padding: 30px 20px; min-height: 100vh; transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .app-layout { display: flex; gap: 30px; width: 100%; max-width: 1400px; align-items: flex-start; }
+
+        .sidebar {
+            width: 280px; background: var(--editor-bg); border-radius: 20px; padding: 25px;
+            box-shadow: 0 10px 30px var(--shadow-sm); display: flex; flex-direction: column; gap: 20px; flex-shrink: 0;
+            transition: background-color 0.3s ease;
+        }
+        .sidebar-title { font-size: 18px; font-weight: 800; padding-bottom: 12px; border-bottom: 2px solid var(--btn-bg); }
+        .tool-group { display: flex; flex-direction: column; gap: 10px; }
+        .tool-label { font-size: 13px; font-weight: 700; color: var(--text-sub); }
+        .help-text { font-size: 12px; color: var(--text-sub); line-height: 1.4; background: var(--btn-bg); padding: 10px; border-radius: 8px; transition: background-color 0.3s ease; }
+        
+        .theme-picker { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 14px; }
+        input[type="color"] { border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; padding: 0; }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+        .tool-btn { background-color: var(--btn-bg); color: var(--text-main); border: none; padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+        .tool-btn i { color: var(--text-sub); transition: color 0.3s ease; }
+        .tool-btn:hover { background-color: var(--btn-hover); }
+        .tool-btn.active { background-color: var(--theme-color); color: white; }
+        .tool-btn.active i { color: white; }
+        .add-action-btn { background-color: rgba(85, 85, 85, 0.1); color: var(--theme-color); border: 1px dashed var(--theme-color); text-align: center; justify-content: center; gap: 8px; margin-top: 5px; }
+        .add-action-btn:hover { background-color: rgba(85, 85, 85, 0.2); }
+
+        .save-btn { background-color: var(--theme-color); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.2s; margin-top: 10px; display: flex; justify-content: center; gap: 8px; }
+        .save-btn:hover { transform: translateY(-2px); }
+
+        .editor-container {
+            flex: 1; background-color: var(--editor-bg); border-radius: 20px;
+            box-shadow: 0 15px 40px var(--shadow-lg); padding: 40px;
+            display: flex; flex-direction: column; overflow: hidden; position: relative;
+            transition: background-color 0.3s ease;
+        }
+
+        .editor-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 20px; margin-bottom: 35px; transition: border-color 0.3s ease; }
+        .title-container { display: flex; align-items: center; gap: 14px; height: 45px; }
+        .title-icon { font-size: 30px; color: var(--theme-color); cursor: pointer; display: flex; align-items: center; justify-content: center; height: 100%; line-height: 1; }
+        .playlist-main-title { font-size: 34px; font-weight: 800; color: var(--text-main); outline: none; letter-spacing: -0.5px; line-height: 1.2; display: flex; align-items: center; height: 100%; }
+        
+        .search-bar-mock { display: flex; align-items: center; gap: 8px; background-color: var(--btn-bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; color: var(--text-sub); width: 240px; outline: none; transition: background-color 0.3s ease; }
+
+        .editor-main { display: flex; gap: 35px; width: 100%; flex: 1; position: relative; z-index: 1; }
+        .divider-line { width: 1px; background-color: var(--border-light); flex-shrink: 0; margin: 0 10px; transition: background-color 0.3s ease; }
+
+        .left-panel { flex: 1; display: flex; flex-direction: column; max-width: 380px; }
+        .album-art-wrapper { position: relative; width: 100%; aspect-ratio: 1 / 1; margin-bottom: 25px; }
+        .album-art { width: 100%; height: 100%; background-color: var(--border-light); background-size: cover; background-position: center; border-radius: 12px; border: 1px solid var(--border-light); box-shadow: 0 10px 25px var(--shadow-sm); cursor: pointer; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; transition: border-color 0.3s ease, background-color 0.3s ease; }
+        .album-art::after { content: '\f03e'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 26px; color: rgba(255,255,255,0.7); position: absolute; background: rgba(0,0,0,0.2); width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.2s ease; z-index: 1; }
+        .album-art:hover::after { opacity: 1; }
+
+        .song-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; z-index: 2; }
+        .song-title { font-size: 22px; font-weight: 700; color: var(--text-main); outline: none; }
+        .song-artist { font-size: 17px; color: var(--theme-color); font-weight: 500; outline: none; margin-top: 4px; }
+        .more-btn { background: var(--btn-bg); border: none; width: 30px; height: 30px; border-radius: 50%; color: var(--theme-color); cursor: pointer; transition: background-color 0.3s ease; }
+
+        .progress-bar-container { display: flex; flex-direction: column; margin-bottom: 25px; z-index: 2; }
+        .progress-bar { height: 4px; background: var(--border-light); border-radius: 2px; position: relative; margin-bottom: 8px; transition: background-color 0.3s ease; }
+        .progress-fill { position: absolute; height: 100%; width: 20%; background: var(--text-sub); border-radius: 2px; transition: background-color 0.3s ease; }
+        .progress-thumb { position: absolute; top: 50%; left: 20%; transform: translate(-50%, -50%); width: 10px; height: 10px; background: var(--text-sub); border-radius: 50%; transition: background-color 0.3s ease; }
+        .time-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); font-weight: 500; }
+        .time-info span { outline: none; padding: 2px 4px; }
+
+        .controls { display: flex; justify-content: space-between; align-items: center; font-size: 24px; color: var(--text-main); margin-bottom: 30px; z-index: 2; }
+        .controls i { cursor: pointer; }
+        .controls .accent-icon { color: var(--theme-color); font-size: 18px; }
+
+        .volume-control { display: flex; align-items: center; gap: 12px; color: var(--text-sub); font-size: 14px; z-index: 2; }
+        .volume-bar { flex: 1; height: 4px; background: var(--border-light); border-radius: 2px; position: relative; transition: background-color 0.3s ease; }
+        .volume-thumb { position: absolute; top: 50%; left: 40%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: var(--vol-thumb); border: 0.5px solid var(--border-light); border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background-color 0.3s ease, border-color 0.3s ease; }
+
+        .right-panel { flex: 1.2; display: flex; flex-direction: column; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .lyrics-container { display: flex; flex-direction: column; gap: 20px; }
+        .lyric-line { font-size: 21px; font-weight: 600; line-height: 1.4; color: var(--lyric-dim); outline: none; cursor: text; transition: color 0.2s ease; }
+        .lyric-line.active { color: var(--text-main); font-weight: 700; }
+
+        .playlist-container { display: flex; flex-direction: column; gap: 12px; }
+        .playlist-item { display: flex; align-items: center; gap: 15px; padding: 6px; border-radius: 10px; }
+        .item-img-wrapper { width: 50px; height: 50px; position: relative; flex-shrink: 0; }
+        .item-img { width: 100%; height: 100%; background-color: var(--border-light); border-radius: 6px; border: 1px solid var(--border-light); background-size: cover; background-position: center; cursor: pointer; transition: border-color 0.3s ease, background-color 0.3s ease; }
+        .item-info { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow: hidden; }
+        .item-title { font-size: 15px; font-weight: 600; color: var(--text-main); outline: none; white-space: nowrap; }
+        .item-artist { font-size: 13px; color: var(--text-sub); outline: none; white-space: nowrap; }
+
+        [contenteditable="true"]:hover { background-color: var(--edit-hover); border-radius: 4px; }
+
+        .sticker-wrapper {
+            position: absolute; top: 25%; left: 50%; width: 150px;
+            z-index: 100; cursor: grab; filter: drop-shadow(0 5px 15px rgba(0,0,0,0.1));
+        }
+        .sticker-wrapper:active { cursor: grabbing; }
+        .sticker-wrapper img { width: 100%; height: auto; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+        
+        .sticker-controls {
+            position: absolute; top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border: 2px dashed var(--sticker-line); border-radius: 8px;
+            pointer-events: none; opacity: 0; transition: opacity 0.2s, border-color 0.3s ease;
+        }
+        .sticker-wrapper.active .sticker-controls { opacity: 1; }
+        
+        .delete-handle {
+            position: absolute; top: -12px; right: -12px; width: 26px; height: 26px;
+            background: var(--theme-color); color: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 13px;
+            pointer-events: auto; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .resize-handle {
+            position: absolute; bottom: -12px; right: -12px; width: 26px; height: 26px;
+            background: var(--theme-color); color: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            pointer-events: auto; cursor: nwse-resize; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 900px) {
+            .app-layout { flex-direction: column; align-items: stretch; }
+            .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+            .sidebar-title { width: 100%; }
+            .tool-group { flex: 1; min-width: 200px; }
+            
+            body:not(.force-desktop) .editor-container { padding: 20px; }
+            body:not(.force-desktop) .editor-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+            body:not(.force-desktop) .search-bar-mock { width: 100%; }
+            body:not(.force-desktop) .editor-main { flex-direction: column; gap: 30px; }
+            body:not(.force-desktop) .divider-line { display: none; } 
+            body:not(.force-desktop) .left-panel { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-title">edit tool tip</div>
+            
+            <div class="tool-group">
+                <div class="tool-label">기본 설정</div>
+                <div class="theme-picker">
+                    테마 색상:
+                    <input type="color" id="theme-color" value="#555555" title="색상을 선택하세요">
+                </div>
+                <button class="tool-btn" id="dark-mode-toggle">
+                    <span id="dark-mode-text">다크 모드</span>                </button>
+                <div class="help-text">
+                    제목 좌측 아이콘을 클릭하면 모양이 변경됩니다!
+                </div>
+            </div>
+
+            <div class="tool-group">
+                <div class="tool-label">화면 전환</div>
+                <button class="tool-btn active" id="btn-tab-lyrics" onclick="switchTab('lyrics')">
+                    <span>가사 버전 보기</span> <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <button class="tool-btn" id="btn-tab-playlist" onclick="switchTab('playlist')">
+                    <span>플레이리스트 보기</span> <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <div class="tool-group" id="lyric-tools">
+                <div class="tool-label">가사 도구</div>
+                <button class="tool-btn add-action-btn" onclick="addLyric()">
+                    <i class="fa-solid fa-plus"></i> 가사 한 줄 추가
+                </button>
+            </div>
+
+            <div class="tool-group" id="playlist-tools" style="display: none;">
+                <div class="tool-label">목록 도구</div>
+                <button class="tool-btn add-action-btn" onclick="addPlaylistItem()">
+                    <i class="fa-solid fa-plus"></i> 트랙 곡 추가
+                </button>
+            </div>
+
+            <div class="tool-group">
+                <div class="tool-label">edit type 2</div>
+                <button class="tool-btn add-action-btn" onclick="document.getElementById('sticker-file-input').click()">
+                    SD 삽입 (투명화 추천)                </button>
+                <input type="file" id="sticker-file-input" accept="image/*" style="display: none;">
+                <div class="help-text">
+                   사진 삽입 후 자유롭게 크기 조절 가능! 드래그로 옮겨서 원하는 위치에 넣을 수 있습니다
+                </div>
+            </div>
+
+            <button class="save-btn" id="save-btn">
+                저장하기
+            </button>
+        </aside>
+
+        <main class="editor-container" id="editor-body">
+            <div class="editor-header">
+                <div class="title-container">
+                    <i class="fa-solid fa-headphones title-icon" id="title-icon" title="클릭해서 아이콘 변경"></i>
+                    <div class="playlist-main-title" contenteditable="true">플레이리스트 텍스트 입력</div>
+                </div>
+                <div class="search-bar-mock">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span contenteditable="true">곡, 아티스트 검색</span>
+                </div>
+            </div>
+
+            <div class="editor-main">
+                <div class="left-panel">
+                    <div class="album-art-wrapper">
+                        <div class="album-art" id="main-art-target"></div>
+                        <input type="file" id="main-file-input" accept="image/*" style="display: none;">
+                    </div>
+                    <div class="song-info">
+                        <div>
+                            <div class="song-title" contenteditable="true">예시 텍스트 입력</div>
+                            <div class="song-artist" contenteditable="true">텍스트 입력</div>
+                        </div>
+                        <button class="more-btn"><i class="fa-solid fa-ellipsis"></i></button>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill"></div>
+                            <div class="progress-thumb"></div>
+                        </div>
+                        <div class="time-info">
+                            <span contenteditable="true">0:61</span>
+                            <span contenteditable="true">-7:09</span>
+                        </div>
+                    </div>
+                    <div class="controls">
+                        <i class="fa-solid fa-shuffle accent-icon"></i>
+                        <i class="fa-solid fa-backward-step"></i>
+                        <i class="fa-solid fa-pause" style="font-size: 34px;"></i>
+                        <i class="fa-solid fa-forward-step"></i>
+                        <i class="fa-solid fa-repeat accent-icon"></i>
+                    </div>
+                    <div class="volume-control">
+                        <i class="fa-solid fa-volume-off"></i>
+                        <div class="volume-bar">
+                            <div class="volume-thumb"></div>
+                        </div>
+                        <i class="fa-solid fa-volume-high"></i>
+                    </div>
+                </div>
+
+                <div class="divider-line"></div>
+
+                <div class="right-panel">
+                    <div class="tab-content active" id="content-lyrics">
+                        <div class="lyrics-container" id="lyrics-box">
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line active" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                            <div class="lyric-line" contenteditable="true">가사 입력</div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="content-playlist">
+                        <div class="playlist-container" id="playlist-box">
+                            <div class="playlist-item">
+                                <div class="item-img-wrapper">
+                                    <div class="item-img" onclick="triggerItemImg(this)"></div>
+                                    <input type="file" accept="image/*" style="display:none;" onchange="loadItemImg(this, event)">
+                                </div>
+                                <div class="item-info">
+                                    <div class="item-title" contenteditable="true">트랙 제목</div>
+                                    <div class="item-artist" contenteditable="true">아티스트 이름</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+<script>
+    document.documentElement.style.setProperty('--theme-color', '#555555');
+    document.getElementById('theme-color').addEventListener('input', (e) => {
+        document.documentElement.style.setProperty('--theme-color', e.target.value);
+    });
+
+    const darkModeToggle = document.getElementById('dark-mode-toggle');
+    const darkModeText = document.getElementById('dark-mode-text');
+    const darkModeIcon = document.getElementById('dark-mode-icon');
+    
+    darkModeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        if (document.body.classList.contains('dark-mode')) {
+            darkModeText.innerText = '라이트 모드';
+            darkModeIcon.className = 'fa-solid fa-sun';
+        } else {
+            darkModeText.innerText = '다크 모드';
+            darkModeIcon.className = 'fa-solid fa-moon';
+        }
+    });
+
+    const titleIcon = document.getElementById('title-icon');
+    const faIcons = ['fa-headphones', 'fa-music', 'fa-compact-disc', 'fa-list', 'fa-record-vinyl'];
+    let iconIndex = 0;
+    titleIcon.addEventListener('click', () => {
+        titleIcon.classList.remove(faIcons[iconIndex]);
+        iconIndex = (iconIndex + 1) % faIcons.length;
+        titleIcon.classList.add(faIcons[iconIndex]);
+    });
+
+    const mainArtTarget = document.getElementById('main-art-target');
+    const mainFileInput = document.getElementById('main-file-input');
+    mainArtTarget.addEventListener('click', () => mainFileInput.click());
+    mainFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => mainArtTarget.style.backgroundImage = `url(${event.target.result})`;
+            reader.readAsDataURL(file);
+        }
+    });
+
+    function triggerItemImg(element) { element.nextElementSibling.click(); }
+    function loadItemImg(inputElement, event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => inputElement.previousElementSibling.style.backgroundImage = `url(${e.target.result})`;
+            reader.readAsDataURL(file);
+        }
+    }
+
+    const stickerInput = document.getElementById('sticker-file-input');
+    const editorBody = document.getElementById('editor-body');
+
+    stickerInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'sticker-wrapper active';
+                
+                const img = document.createElement('img');
+                img.src = event.target.result;
+
+                const controls = document.createElement('div');
+                controls.className = 'sticker-controls';
+                controls.setAttribute('data-html2canvas-ignore', 'true');
+
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-handle';
+                deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                deleteBtn.onclick = () => wrapper.remove();
+
+                const resizeBtn = document.createElement('div');
+                resizeBtn.className = 'resize-handle';
+                resizeBtn.innerHTML = '<i class="fa-solid fa-expand"></i>';
+
+                controls.appendChild(deleteBtn);
+                controls.appendChild(resizeBtn);
+                wrapper.appendChild(img);
+                wrapper.appendChild(controls);
+                editorBody.appendChild(wrapper);
+
+                attachStickerEvents(wrapper, resizeBtn, deleteBtn);
+            };
+            reader.readAsDataURL(file);
+        }
+        e.target.value = '';
+    });
+
+    document.addEventListener('mousedown', deactivateStickers);
+    document.addEventListener('touchstart', deactivateStickers, {passive: true});
+
+    function deactivateStickers(e) {
+        if (!e.target.closest('.sticker-wrapper') && !e.target.closest('.tool-btn')) {
+            document.querySelectorAll('.sticker-wrapper').forEach(s => s.classList.remove('active'));
+        }
+    }
+
+    function attachStickerEvents(wrapper, resizeHandle, deleteHandle) {
+        let isDragging = false;
+        let isResizing = false;
+        let startX, startY, startLeft, startTop, startWidth;
+
+        wrapper.addEventListener('mousedown', activate);
+        wrapper.addEventListener('touchstart', activate, {passive: false});
+
+        function activate(e) {
+            document.querySelectorAll('.sticker-wrapper').forEach(s => s.classList.remove('active'));
+            wrapper.classList.add('active');
+        }
+
+        wrapper.addEventListener('mousedown', dragStart);
+        wrapper.addEventListener('touchstart', dragStart, {passive: false});
+
+        function dragStart(e) {
+            if (e.target === resizeHandle || e.target === deleteHandle || e.target.closest('.delete-handle')) return;
+            e.preventDefault();
+            isDragging = true;
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            let clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+            startX = clientX; startY = clientY;
+            startLeft = wrapper.offsetLeft; startTop = wrapper.offsetTop;
+
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag, {passive: false});
+            document.addEventListener('mouseup', dragEnd);
+            document.addEventListener('touchend', dragEnd);
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            let clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+            wrapper.style.left = (startLeft + (clientX - startX)) + 'px';
+            wrapper.style.top = (startTop + (clientY - startY)) + 'px';
+        }
+
+        function dragEnd() {
+            isDragging = false;
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('touchmove', drag);
+            document.removeEventListener('mouseup', dragEnd);
+            document.removeEventListener('touchend', dragEnd);
+        }
+
+        resizeHandle.addEventListener('mousedown', resizeStart);
+        resizeHandle.addEventListener('touchstart', resizeStart, {passive: false});
+
+        function resizeStart(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            isResizing = true;
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            startX = clientX;
+            startWidth = wrapper.offsetWidth;
+
+            document.addEventListener('mousemove', resize);
+            document.addEventListener('touchmove', resize, {passive: false});
+            document.addEventListener('mouseup', resizeEnd);
+            document.addEventListener('touchend', resizeEnd);
+        }
+
+        function resize(e) {
+            if (!isResizing) return;
+            e.preventDefault();
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            let newWidth = Math.max(50, startWidth + (clientX - startX)); 
+            wrapper.style.width = newWidth + 'px';
+        }
+
+        function resizeEnd() {
+            isResizing = false;
+            document.removeEventListener('mousemove', resize);
+            document.removeEventListener('touchmove', resize);
+            document.removeEventListener('mouseup', resizeEnd);
+            document.removeEventListener('touchend', resizeEnd);
+        }
+    }
+
+    function switchTab(tabName) {
+        document.getElementById('btn-tab-lyrics').classList.remove('active');
+        document.getElementById('btn-tab-playlist').classList.remove('active');
+        document.getElementById('content-lyrics').classList.remove('active');
+        document.getElementById('content-playlist').classList.remove('active');
+        
+        document.getElementById('lyric-tools').style.display = 'none';
+        document.getElementById('playlist-tools').style.display = 'none';
+
+        if (tabName === 'lyrics') {
+            document.getElementById('btn-tab-lyrics').classList.add('active');
+            document.getElementById('content-lyrics').classList.add('active');
+            document.getElementById('lyric-tools').style.display = 'flex';
+        } else if (tabName === 'playlist') {
+            document.getElementById('btn-tab-playlist').classList.add('active');
+            document.getElementById('content-playlist').classList.add('active');
+            document.getElementById('playlist-tools').style.display = 'flex';
+        }
+    }
+
+    const MAX_LYRICS = 11;
+    const lyricsBox = document.getElementById('lyrics-box');
+    lyricsBox.addEventListener('click', (e) => {
+        if (e.target.classList.contains('lyric-line')) {
+            document.querySelectorAll('.lyric-line').forEach(line => line.classList.remove('active'));
+            e.target.classList.add('active');
+        }
+    });
+    function addLyric() {
+        if (document.querySelectorAll('.lyric-line').length >= MAX_LYRICS) { alert(`가사는 최대 ${MAX_LYRICS}줄까지만 추가할 수 있습니다.`); return; }
+        const newLine = document.createElement('div');
+        newLine.className = 'lyric-line';
+        newLine.contentEditable = 'true';
+        newLine.innerText = '가사 입력';
+        lyricsBox.appendChild(newLine);
+        newLine.focus();
+    }
+
+    const MAX_PLAYLIST = 8;
+    const playlistBox = document.getElementById('playlist-box');
+    function addPlaylistItem() {
+        if (document.querySelectorAll('.playlist-item').length >= MAX_PLAYLIST) { alert(`곡은 최대 ${MAX_PLAYLIST}곡까지만 추가할 수 있습니다.`); return; }
+        const newItem = document.createElement('div');
+        newItem.className = 'playlist-item';
+        newItem.innerHTML = `
+            <div class="item-img-wrapper">
+                <div class="item-img" onclick="triggerItemImg(this)"></div>
+                <input type="file" accept="image/*" style="display:none;" onchange="loadItemImg(this, event)">
+            </div>
+            <div class="item-info">
+                <div class="item-title" contenteditable="true">트랙 제목</div>
+                <div class="item-artist" contenteditable="true">아티스트 이름</div>
+            </div>
+        `;
+        playlistBox.appendChild(newItem);
+        newItem.querySelector('.item-title').focus();
+    }
+
+    document.getElementById('save-btn').addEventListener('click', () => {
+        document.querySelectorAll('.sticker-wrapper').forEach(s => s.classList.remove('active'));
+
+        const target = document.getElementById('editor-body'); 
+        const btn = document.getElementById('save-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 저장 중...';
+        
+        const isDarkMode = document.body.classList.contains('dark-mode');
+
+        html2canvas(target, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: isDarkMode ? '#000000' : '#ffffff',
+            windowWidth: 1400,
+            onclone: function(clonedDoc) {
+                clonedDoc.body.classList.add('force-desktop');
+                
+                if (isDarkMode) { clonedDoc.body.classList.add('dark-mode'); }
+                
+                const clonedTarget = clonedDoc.getElementById('editor-body');
+                clonedTarget.style.width = '1150px'; 
+                clonedTarget.style.maxWidth = '1150px';
+                clonedTarget.style.padding = '50px 60px'; 
+            }
+        }).then(canvas => {
+            btn.innerHTML = originalText;
+            const link = document.createElement('a');
+            link.download = 'my_music_playlist.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }).catch(err => {
+            btn.innerHTML = originalText;
+            alert('이미지 저장 중 오류가 발생했습니다.');
+            console.error(err);
+        });
+    });
+</script>
+
+
+</body>
+</html>
